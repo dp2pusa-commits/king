@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deriv Trading App</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0f14;
+      --bg2: #13161e;
+      --bg3: #1a1e28;
+      --border: rgba(255,255,255,0.08);
+      --border2: rgba(255,255,255,0.14);
+      --text: #e8eaf0;
+      --text2: #8b90a0;
+      --text3: #555b6e;
+      --blue: #3b82f6;
+      --blue-dim: rgba(59,130,246,0.15);
+      --green: #22c55e;
+      --green-dim: rgba(34,197,94,0.12);
+      --red: #ef4444;
+      --red-dim: rgba(239,68,68,0.12);
+      --amber: #f59e0b;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --font: 'Inter', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* Layout */
+    .layout { display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 220px;
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      height: 100vh;
+      z-index: 100;
+    }
+    .sidebar-logo {
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo-mark {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo-icon {
+      width: 32px; height: 32px;
+      background: var(--blue);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 600; color: #fff;
+    }
+    .logo-text { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
+    .logo-sub { font-size: 11px; color: var(--text3); margin-top: 1px; }
+
+    .nav-section { padding: 12px 10px 4px; }
+    .nav-label { font-size: 10px; color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; padding: 0 10px; margin-bottom: 4px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      color: var(--text2);
+      font-size: 13px;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .nav-item:hover { background: var(--bg3); color: var(--text); }
+    .nav-item.active { background: var(--blue-dim); color: var(--blue); }
+    .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .ws-badge {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px;
+      background: var(--bg3);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      color: var(--text2);
+    }
+    .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--red); flex-shrink: 0;
+      transition: background 0.3s;
+    }
+    .dot.live { background: var(--green); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+    /* Main */
+    .main { margin-left: 220px; flex: 1; min-height: 100vh; }
+
+    .topbar {
+      height: 56px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px;
+      position: sticky; top: 0; z-index: 50;
+      background: var(--bg);
+    }
+    .topbar-title { font-size: 15px; font-weight: 500; }
+    .account-chip {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: 5px 12px 5px 8px;
+      font-size: 12px;
+    }
+    .avatar {
+      width: 22px; height: 22px;
+      background: var(--blue);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 600; color: #fff;
+    }
+
+    .content { padding: 24px; }
+
+    /* Panels */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Metric grid */
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .metric-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .metric-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+    .metric-val { font-size: 22px; font-weight: 600; font-family: var(--mono); letter-spacing: -0.03em; }
+    .metric-val.green { color: var(--green); }
+    .metric-val.blue { color: var(--blue); }
+
+    /* Cards */
+    .card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .card-title { font-size: 13px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: 0.05em; }
+
+    /* Price display */
+    .price-display { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+    .price-big { font-size: 36px; font-weight: 600; font-family: var(--mono); letter-spacing: -0.04em; }
+    .price-change {
+      font-size: 12px; font-weight: 500;
+      padding: 3px 8px; border-radius: 99px;
+    }
+    .price-change.up { background: var(--green-dim); color: var(--green); }
+    .price-change.down { background: var(--red-dim); color: var(--red); }
+    .price-meta { font-size: 12px; color: var(--text3); font-family: var(--mono); }
+
+    /* Log */
+    .log-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      max-height: 180px;
+      overflow-y: auto;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .log-entry { margin-bottom: 3px; display: flex; gap: 8px; }
+    .log-time { color: var(--text3); flex-shrink: 0; }
+    .log-msg.ok { color: var(--green); }
+    .log-msg.err { color: var(--red); }
+    .log-msg.info { color: var(--blue); }
+    .log-msg.warn { color: var(--amber); }
+
+    /* Forms */
+    .form-group { margin-bottom: 14px; }
+    .form-label { display: block; font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    select, input[type="number"], input[type="text"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-size: 13px;
+      color: var(--text);
+      font-family: var(--font);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    select:focus, input:focus { border-color: var(--blue); }
+    select option { background: var(--bg2); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 18px;
+      border-radius: var(--radius-sm);
+      font-size: 13px; font-weight: 500;
+      cursor: pointer; border: none;
+      transition: all 0.15s;
+      font-family: var(--font);
+    }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover { background: #2563eb; }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-danger:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-ghost {
+      background: transparent; color: var(--text2);
+      border: 1px solid var(--border2);
+    }
+    .btn-ghost:hover { background: var(--bg3); color: var(--text); }
+    .btn-green { background: var(--green); color: #000; font-weight: 600; }
+    .btn-green:hover { background: #16a34a; }
+    .btn-group { display: flex; gap: 8px; }
+
+    /* Tick list */
+    .tick-stream { max-height: 260px; overflow-y: auto; }
+    .tick-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono); font-size: 12px;
+    }
+    .tick-row:last-child { border-bottom: none; }
+    .tick-price { font-weight: 500; }
+    .tick-up { color: var(--green); }
+    .tick-down { color: var(--red); }
+
+    /* Profile table */
+    .info-table { width: 100%; }
+    .info-table tr td { padding: 8px 0; font-size: 13px; border-bottom: 1px solid var(--border); }
+    .info-table tr:last-child td { border-bottom: none; }
+    .info-table td:first-child { color: var(--text2); width: 140px; }
+    .info-table td:last-child { font-weight: 500; text-align: right; }
+
+    /* Contract rows */
+    .contract-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .contract-item:last-child { border-bottom: none; }
+    .sym-tag {
+      background: var(--blue-dim); color: var(--blue);
+      font-size: 11px; font-weight: 500;
+      padding: 2px 8px; border-radius: 4px;
+      font-family: var(--mono);
+    }
+
+    /* Proposal box */
+    .proposal-box {
+      background: var(--bg);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin: 12px 0;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .proposal-label { font-size: 12px; color: var(--text2); }
+    .proposal-val { font-size: 18px; font-weight: 600; font-family: var(--mono); color: var(--green); }
+
+    /* Notice */
+    .notice {
+      font-size: 12px; color: var(--text2);
+      background: var(--bg3);
+      border-left: 3px solid var(--blue);
+      padding: 8px 12px;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      margin-top: 10px;
+    }
+    .notice.ok { border-left-color: var(--green); color: var(--green); background: var(--green-dim); }
+    .notice.err { border-left-color: var(--red); color: var(--red); background: var(--red-dim); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+    /* Mobile */
+    @media (max-width: 700px) {
+      .sidebar { width: 100%; height: auto; position: relative; flex-direction: row; flex-wrap: wrap; }
+      .sidebar-logo { width: 100%; }
+      .nav-section { display: flex; flex-direction: row; padding: 4px 6px; }
+      .nav-label { display: none; }
+      .sidebar-footer { display: none; }
+      .main { margin-left: 0; }
+      .layout { flex-direction: column; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">
+        <div class="logo-icon">D</div>
+        <div>
+          <div class="logo-text">Deriv Trader</div>
+          <div class="logo-sub">Live trading dashboard</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Main</div>
+      <div class="nav-item active" onclick="showTab('dashboard', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item" onclick="showTab('account', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        Account
+      </div>
+      <div class="nav-item" onclick="showTab('trade', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+        Trade
+      </div>
+      <div class="nav-item" onclick="showTab('ticks', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Live Ticks
+      </div>
+      <div class="nav-item" onclick="showTab('contracts', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="12" y2="17"/></svg>
+        Contracts
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="ws-badge">
+        <div class="dot" id="ws-dot"></div>
+        <span id="ws-label">Connecting…</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="page-title">Dashboard</div>
+      <div class="account-chip">
+        <div class="avatar" id="top-avatar">—</div>
+        <span id="top-loginid">Loading…</span>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <div class="panel active" id="tab-dashboard">
+        <div class="metrics">
+          <div class="metric-card">
+            <div class="metric-label">Balance</div>
+            <div class="metric-val green" id="d-balance">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Currency</div>
+            <div class="metric-val blue" id="d-currency">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Login ID</div>
+            <div class="metric-val" style="font-size:16px" id="d-loginid">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Account type</div>
+            <div class="metric-val" style="font-size:16px" id="d-type">—</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">R_100 — Volatility 100</span>
+            <span class="price-change up" id="dash-dir" style="display:none">—</span>
+          </div>
+          <div class="price-display">
+            <span class="price-big" id="dash-price">—</span>
+          </div>
+          <div class="price-meta" id="dash-time">Waiting for feed…</div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Activity log</span></div>
+          <div class="log-box" id="dash-log"></div>
+        </div>
+      </div>
+
+      <!-- ACCOUNT -->
+      <div class="panel" id="tab-account">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Profile</span></div>
+          <table class="info-table" id="acct-table">
+            <tr><td>Status</td><td>Loading…</td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Balance</span></div>
+          <table class="info-table" id="balance-table">
+            <tr><td>Balance</td><td id="bal-val">—</td></tr>
+            <tr><td>Currency</td><td id="bal-cur">—</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- TRADE -->
+      <div class="panel" id="tab-trade">
+        <div class="card">
+          <div class="card-header"><span class="card-title">New contract</span></div>
+
+          <div class="form-group">
+            <label class="form-label">Symbol</label>
+            <select id="t-symbol">
+              <option value="R_10">Volatility 10 Index</option>
+              <option value="R_25">Volatility 25 Index</option>
+              <option value="R_50">Volatility 50 Index</option>
+              <option value="R_75">Volatility 75 Index</option>
+              <option value="R_100" selected>Volatility 100 Index</option>
+              <option value="1HZ10V">Volatility 10 (1s) Index</option>
+              <option value="1HZ100V">Volatility 100 (1s) Index</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Contract type</label>
+              <select id="t-type">
+                <option value="CALL">Rise (Call)</option>
+                <option value="PUT">Fall (Put)</option>
+                <option value="DIGITMATCH">Digit Match</option>
+                <option value="DIGITDIFF">Digit Differs</option>
+                <option value="DIGITOVER">Digit Over</option>
+                <option value="DIGITUNDER">Digit Under</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Duration</label>
+              <select id="t-duration">
+                <option value="1t">1 tick</option>
+                <option value="5t" selected>5 ticks</option>
+                <option value="10t">10 ticks</option>
+                <option value="1m">1 minute</option>
+                <option value="5m">5 minutes</option>
+                <option value="15m">15 minutes</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Stake (USD)</label>
+            <input type="number" id="t-stake" value="1.00" min="0.35" step="0.01" />
+          </div>
+
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="getPrice()" style="flex:1">Get price</button>
+            <button class="btn btn-danger" id="buy-btn" onclick="buyContract()" disabled style="flex:1">Buy contract</button>
+          </div>
+
+          <div id="proposal-area" style="display:none">
+            <div class="proposal-box">
+              <div>
+                <div class="proposal-label">Estimated payout</div>
+                <div class="proposal-val" id="t-payout">—</div>
+              </div>
+              <div style="text-align:right">
+                <div class="proposal-label">Cost</div>
+                <div style="font-size:15px;font-weight:600;font-family:var(--mono);color:var(--text)" id="t-cost">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="t-notice" class="notice" style="display:none"></div>
+        </div>
+      </div>
+
+      <!-- TICKS -->
+      <div class="panel" id="tab-ticks">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Live tick stream</span>
+            <div class="btn-group">
+              <select id="tick-sym" style="width:auto;font-size:12px;padding:5px 8px">
+                <option value="R_10">R_10</option>
+                <option value="R_25">R_25</option>
+                <option value="R_50">R_50</option>
+                <option value="R_75">R_75</option>
+                <option value="R_100" selected>R_100</option>
+                <option value="1HZ10V">1HZ10V</option>
+                <option value="1HZ100V">1HZ100V</option>
+              </select>
+              <button class="btn btn-primary" style="padding:5px 12px;font-size:12px" onclick="subscribeTicks()">Subscribe</button>
+              <button class="btn btn-ghost" style="padding:5px 12px;font-size:12px" onclick="unsubscribeTicks()">Stop</button>
+            </div>
+          </div>
+
+          <div class="price-display" style="margin-bottom:4px">
+            <span class="price-big" id="tick-price">—</span>
+            <span class="price-change up" id="tick-dir" style="display:none">—</span>
+          </div>
+          <div class="price-meta" id="tick-sym-label">Select a symbol and subscribe</div>
+
+          <div style="margin-top:16px">
+            <div class="tick-stream" id="tick-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTRACTS -->
+      <div class="panel" id="tab-contracts">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Open positions</span>
+            <button class="btn btn-ghost" style="padding:5px 12px;font-size:12px" onclick="loadContracts()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              Refresh
+            </button>
+          </div>
+          <div id="contracts-list" style="color:var(--text2);font-size:13px">Loading…</div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script>
+const TOKEN = '33AHd8gjUgryjgdaOal68';
+let ws, tickSub = null, lastProposal = null, lastDashPrice = null, tickHistory = [];
+
+function showTab(name, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+  const titles = { dashboard: 'Dashboard', account: 'Account', trade: 'Trade', ticks: 'Live Ticks', contracts: 'Contracts' };
+  document.getElementById('page-title').textContent = titles[name] || name;
+  if (name === 'contracts') loadContracts();
+}
+
+function log(msg, type = '') {
+  const box = document.getElementById('dash-log');
+  const row = document.createElement('div');
+  row.className = 'log-entry';
+  const t = document.createElement('span');
+  t.className = 'log-time';
+  t.textContent = new Date().toLocaleTimeString();
+  const m = document.createElement('span');
+  m.className = 'log-msg ' + type;
+  m.textContent = msg;
+  row.appendChild(t);
+  row.appendChild(m);
+  box.insertBefore(row, box.firstChild);
+  while (box.children.length > 60) box.removeChild(box.lastChild);
+}
+
+function setWS(online) {
+  document.getElementById('ws-dot').className = 'dot' + (online ? ' live' : '');
+  document.getElementById('ws-label').textContent = online ? 'Connected' : 'Reconnecting…';
+}
+
+function connect() {
+  ws = new WebSocket('wss://ws.derivws.com/websockets/v3?app_id=1089');
+  ws.onopen = () => {
+    setWS(true);
+    log('Connected to Deriv WebSocket', 'ok');
+    ws.send(JSON.stringify({ authorize: TOKEN }));
+  };
+  ws.onmessage = e => handle(JSON.parse(e.data));
+  ws.onclose = () => { setWS(false); log('Disconnected — retrying in 3s', 'err'); setTimeout(connect, 3000); };
+  ws.onerror = () => log('WebSocket error', 'err');
+}
+
+function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+
+function handle(msg) {
+  if (msg.error) { log('Error: ' + msg.error.message, 'err'); showNotice(msg.error.message, 'err'); return; }
+
+  if (msg.msg_type === 'authorize') {
+    const a = msg.authorize;
+    document.getElementById('d-balance').textContent = parseFloat(a.balance).toFixed(2);
+    document.getElementById('d-currency').textContent = a.currency;
+    document.getElementById('d-loginid').textContent = a.loginid;
+    document.getElementById('d-type').textContent = a.is_virtual ? 'Demo' : 'Real';
+    document.getElementById('top-loginid').textContent = a.loginid;
+    document.getElementById('top-avatar').textContent = a.loginid.slice(0, 2).toUpperCase();
+    document.getElementById('bal-val').textContent = parseFloat(a.balance).toFixed(2);
+    document.getElementById('bal-cur').textContent = a.currency;
+    document.getElementById('acct-table').innerHTML = [
+      ['Login ID', a.loginid],
+      ['Account type', a.is_virtual ? 'Demo' : 'Real'],
+      ['Currency', a.currency],
+      ['Balance', parseFloat(a.balance).toFixed(2) + ' ' + a.currency],
+      ['Scopes', (a.scopes || []).join(', ')],
+      ['Country', a.country || '—'],
+      ['Language', a.preferred_language || '—'],
+    ].map(([k,v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+    log('Authorised as ' + a.loginid, 'ok');
+    send({ ticks: 'R_100', subscribe: 1 });
+    send({ balance: 1, subscribe: 1 });
+  }
+
+  if (msg.msg_type === 'balance') {
+    const b = msg.balance;
+    document.getElementById('d-balance').textContent = parseFloat(b.balance).toFixed(2);
+    document.getElementById('bal-val').textContent = parseFloat(b.balance).toFixed(2);
+    document.getElementById('bal-cur').textContent = b.currency;
+  }
+
+  if (msg.msg_type === 'tick') {
+    const t = msg.tick;
+    const price = parseFloat(t.quote);
+    const priceFmt = price.toFixed(t.pip_size || 4);
+
+    if (t.symbol === 'R_100') {
+      const prev = lastDashPrice;
+      lastDashPrice = price;
+      document.getElementById('dash-price').textContent = priceFmt;
+      document.getElementById('dash-time').textContent = new Date(t.epoch * 1000).toLocaleTimeString() + ' UTC';
+      if (prev !== null) {
+        const diff = price - prev;
+        const dir = document.getElementById('dash-dir');
+        dir.style.display = 'inline';
+        dir.textContent = (diff >= 0 ? '▲ +' : '▼ ') + diff.toFixed(4);
+        dir.className = 'price-change ' + (diff >= 0 ? 'up' : 'down');
+      }
+    }
+
+    const selSym = document.getElementById('tick-sym').value;
+    if (t.symbol === selSym) {
+      document.getElementById('tick-price').textContent = priceFmt;
+      document.getElementById('tick-sym-label').textContent = t.symbol + ' · ' + new Date(t.epoch * 1000).toLocaleTimeString();
+      const prev = tickHistory[0] ? parseFloat(tickHistory[0].price) : null;
+      const dir = document.getElementById('tick-dir');
+      if (prev !== null) {
+        const diff = price - prev;
+        dir.style.display = 'inline';
+        dir.textContent = diff >= 0 ? '▲' : '▼';
+        dir.className = 'price-change ' + (diff >= 0 ? 'up' : 'down');
+      }
+      tickHistory.unshift({ price: priceFmt, time: new Date(t.epoch * 1000).toLocaleTimeString(), up: prev === null || price >= prev });
+      if (tickHistory.length > 40) tickHistory.pop();
+      renderTicks();
+    }
+  }
+
+  if (msg.msg_type === 'proposal') {
+    const p = msg.proposal;
+    lastProposal = p;
+    document.getElementById('t-payout').textContent = parseFloat(p.payout).toFixed(2) + ' USD';
+    document.getElementById('t-cost').textContent = parseFloat(p.ask_price).toFixed(2) + ' USD';
+    document.getElementById('proposal-area').style.display = 'block';
+    document.getElementById('buy-btn').disabled = false;
+    log('Proposal received — payout: ' + parseFloat(p.payout).toFixed(2), 'info');
+  }
+
+  if (msg.msg_type === 'buy') {
+    const b = msg.buy;
+    log('Contract bought #' + b.contract_id + ' for ' + parseFloat(b.buy_price).toFixed(2), 'ok');
+    showNotice('✓ Contract #' + b.contract_id + ' placed for ' + parseFloat(b.buy_price).toFixed(2) + ' USD', 'ok');
+    document.getElementById('buy-btn').disabled = true;
+  }
+
+  if (msg.msg_type === 'portfolio') {
+    renderContracts(msg.portfolio.contracts || []);
+  }
+}
+
+function renderTicks() {
+  document.getElementById('tick-list').innerHTML = tickHistory.map(t =>
+    `<div class="tick-row">
+      <span class="log-time">${t.time}</span>
+      <span class="tick-price ${t.up ? 'tick-up' : 'tick-down'}">${t.price}</span>
+      <span style="font-size:10px;${t.up ? 'color:var(--green)' : 'color:var(--red)'}">${t.up ? '▲' : '▼'}</span>
+    </div>`
+  ).join('');
+}
+
+function subscribeTicks() {
+  tickHistory = [];
+  document.getElementById('tick-list').innerHTML = '';
+  send({ forget_all: 'ticks' });
+  const sym = document.getElementById('tick-sym').value;
+  send({ ticks: sym, subscribe: 1 });
+  log('Subscribed to ' + sym, 'info');
+}
+
+function unsubscribeTicks() {
+  send({ forget_all: 'ticks' });
+  log('Unsubscribed from all ticks', 'warn');
+}
+
+function getPrice() {
+  const sym = document.getElementById('t-symbol').value;
+  const ctype = document.getElementById('t-type').value;
+  const dur = document.getElementById('t-duration').value;
+  const stake = parseFloat(document.getElementById('t-stake').value);
+  const isT = dur.endsWith('t');
+  document.getElementById('proposal-area').style.display = 'none';
+  document.getElementById('buy-btn').disabled = true;
+  document.getElementById('t-notice').style.display = 'none';
+  log('Requesting price for ' + ctype + ' on ' + sym, 'info');
+  send({
+    proposal: 1,
+    amount: stake,
+    basis: 'stake',
+    contract_type: ctype,
+    currency: 'USD',
+    duration: parseInt(dur),
+    duration_unit: isT ? 't' : 'm',
+    symbol: sym
+  });
+}
+
+function buyContract() {
+  if (!lastProposal) return;
+  send({ buy: lastProposal.id, price: lastProposal.ask_price });
+  document.getElementById('buy-btn').disabled = true;
+  log('Placing buy order…', 'warn');
+}
+
+function loadContracts() {
+  document.getElementById('contracts-list').textContent = 'Loading…';
+  send({ portfolio: 1 });
+}
+
+function renderContracts(contracts) {
+  if (!contracts.length) {
+    document.getElementById('contracts-list').innerHTML = '<p style="color:var(--text3);font-size:13px;padding:8px 0">No open contracts.</p>';
+    return;
+  }
+  document.getElementById('contracts-list').innerHTML = contracts.map(c =>
+    `<div class="contract-item">
+      <span class="sym-tag">${c.symbol}</span>
+      <span style="flex:1">${c.contract_type}</span>
+      <span style="color:var(--text2);font-size:12px">#${c.contract_id}</span>
+      <span style="font-family:var(--mono);font-weight:500">${parseFloat(c.buy_price||0).toFixed(2)}</span>
+    </div>`
+  ).join('');
+}
+
+function showNotice(msg, type) {
+  const el = document.getElementById('t-notice');
+  el.textContent = msg;
+  el.className = 'notice ' + (type || '');
+  el.style.display = 'block';
+}
+
+connect();
+</script>
+</body>
+</html>
